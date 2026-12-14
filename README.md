@@ -139,13 +139,14 @@ response: thinking, a tool call, the answer — or until one of its sessions
 turns busy or idle, then answers and is started again:
 
 - the token numbers in the open popup update after every step;
-- when a response ends, the limits are fetched again, at most once a minute,
-  since the usage endpoint answers 429 when asked too often;
+- the limits are fetched again after a step and when a response ends, at most
+  once a minute, since the usage endpoint answers 429 when asked too often;
 - the tooltip says how many sessions Claude Code is working in.
 
 Busy and idle come from `~/.claude/sessions/<pid>.json`, which Claude Code keeps
 for each running instance but does not document; if it changes, the token
-numbers still update live and the limits on the interval.
+numbers and the limits still update live, only the tooltip loses the count of
+working sessions.
 
 ### Sessions
 

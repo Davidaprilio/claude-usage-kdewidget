@@ -97,7 +97,7 @@ KCM.SimpleKCM {
             wrapMode: Text.Wrap
             font: Kirigami.Theme.smallFont
             opacity: 0.7
-            text: i18n("Watches Claude Code's files on this computer: token counts update after every step of a response, and the limits are fetched again when a response ends (at most once a minute).")
+            text: i18n("Watches Claude Code's files on this computer: token counts update after every step of a response, and the limits are fetched again as it goes (at most once a minute).")
         }
         QQC2.SpinBox {
             id: warningPercent

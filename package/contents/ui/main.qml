@@ -170,18 +170,28 @@ PlasmoidItem {
             const before = root._busy;
             root.activeSessions = answer.sessions;
             root._busy = answer.busy;
-            if (answer.reason === "transcripts" && root.expanded)
-                root.loadTokens();
-            // A response ended, so its usage now counts toward the limits.
-            if (before && before.some(id => answer.busy.indexOf(id) < 0) && !liveFetch.running) {
-                const age = root.usage && root.usage.fetched_at ? (Date.now() - Date.parse(root.usage.fetched_at)) / 1000 : Infinity;
-                liveFetch.interval = Math.max(0, root.liveFetchSeconds - age) * 1000 + 1000;
-                liveFetch.start();
+            if (answer.reason === "transcripts") {
+                if (root.expanded)
+                    root.loadTokens();
+                // A step of a response was used, so the limits have moved too.
+                root.scheduleLiveFetch();
             }
+            // A response ended, so all of its usage now counts toward the limits.
+            if (before && before.some(id => answer.busy.indexOf(id) < 0))
+                root.scheduleLiveFetch();
             root.watch();
         }
     }
-    // Waits out the minimum age of a fetch, so the end of every response is fetched.
+    // Fetches the limits once the last fetch is liveFetchSeconds old. A fetch
+    // already waiting also covers what happens before it runs, so the last
+    // step of every response is fetched.
+    function scheduleLiveFetch() {
+        if (liveFetch.running)
+            return;
+        const age = usage && usage.fetched_at ? (Date.now() - Date.parse(usage.fetched_at)) / 1000 : Infinity;
+        liveFetch.interval = Math.max(0, liveFetchSeconds - age) * 1000 + 1000;
+        liveFetch.start();
+    }
     Timer {
         id: liveFetch
         onTriggered: root.refresh(false, root.liveFetchSeconds)
