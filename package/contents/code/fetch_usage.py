@@ -21,7 +21,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
+# cedar_ember=1 adds the limit resets (vouchers) Claude grants, as Claude Code's /limit-reset asks.
+USAGE_URL = "https://api.anthropic.com/api/oauth/usage?cedar_ember=1"
 TOKEN_URL = "https://api.anthropic.com/v1/oauth/token"
 CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"  # Claude Code's public OAuth client
 # Anthropic's edge answers 403 to User-Agents that are not Claude Code's.
@@ -156,7 +157,27 @@ def normalize(usage):
                            "active": False})
     extra = usage.get("extra_usage")
     extra = extra if isinstance(extra, dict) and extra.get("is_enabled") else None
-    return limits, extra
+    return limits, extra, limit_resets(usage.get("cedar_ember"))
+
+
+def limit_resets(status):
+    """The limit resets Claude granted that still have uses left."""
+    grants = status.get("grants") if isinstance(status, dict) else None
+    resets = []
+    for grant in grants if isinstance(grants, list) else []:
+        if not isinstance(grant, dict):
+            continue
+        left = grant.get("resets_left")
+        if not isinstance(left, int) or isinstance(left, bool) or left <= 0:
+            continue
+        total = grant.get("resets_total")
+        resets.append({"label": grant.get("label") if isinstance(grant.get("label"), str) else "",
+                       "type": grant.get("type") if grant.get("type") in ("session", "weekly", "full") else None,
+                       "left": left, "total": total if isinstance(total, int) and total >= left else left,
+                       "ends_at": grant.get("ends_at") if isinstance(grant.get("ends_at"), str) else None,
+                       "paused": grant.get("paused") is True, "usable_now": grant.get("usable_now") is True})
+    resets.sort(key=lambda r: r["ends_at"] or "~")
+    return resets
 
 
 def record_snapshot(limits):
@@ -205,8 +226,8 @@ def fetch(creds_path, allow_refresh):
         usage = ask(refresh_login(creds_path, creds)["claudeAiOauth"]["accessToken"])
     if not isinstance(usage, dict):
         raise UsageError("bad_response", "Unexpected usage response")
-    limits, extra = normalize(usage)
-    return {"plan": login.get("subscriptionType"), "limits": limits, "extra_usage": extra}
+    limits, extra, resets = normalize(usage)
+    return {"plan": login.get("subscriptionType"), "limits": limits, "extra_usage": extra, "limit_resets": resets}
 
 
 def main():
@@ -250,7 +271,8 @@ def main():
 
     data = cache.get("data") or {}
     out.update(fetched_at=iso(cache["fetched"]) if cache.get("fetched") else None,
-               plan=data.get("plan"), limits=data.get("limits", []), extra_usage=data.get("extra_usage"))
+               plan=data.get("plan"), limits=data.get("limits", []), extra_usage=data.get("extra_usage"),
+               limit_resets=data.get("limit_resets", []))
     json.dump(out, sys.stdout)
     print()
 

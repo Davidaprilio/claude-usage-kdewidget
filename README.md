@@ -30,7 +30,9 @@ day, week, month and year.
 - **Limits** — every limit on your plan (5-hour session, weekly, weekly per
   model) with a bar, the percentage used and when it resets. Under the 5-hour
   session bar: the tokens Claude Code on this computer has used in it so far,
-  and their cost at API prices.
+  and their cost at API prices. Under the bars, any **limit reset** Claude has
+  granted you: how many are left and when they expire (use one with
+  `/limit-reset` in Claude Code).
 - **Tokens** — tokens per model for a **session, day, week, month or year**,
   with ‹ › to page back through the history:
   - the total, compared with the same point of the previous period;

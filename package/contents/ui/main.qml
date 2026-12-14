@@ -40,6 +40,15 @@ PlasmoidItem {
         return i18n("Resets in %1 (%2)", Format.duration(s), at);
     }
 
+    // What a limit reset (voucher) clears, when Claude gives it no label.
+    function resetKindName(type) {
+        if (type === "session")
+            return i18n("5-hour limit reset");
+        if (type === "weekly")
+            return i18n("Weekly limit reset");
+        return i18n("Limit reset");
+    }
+
     readonly property string _script: decodeURIComponent(Qt.resolvedUrl("../code/fetch_usage.py").toString().replace(/^file:\/\//, ""))
     function _quote(s) {
         return "'" + s.replace(/'/g, "'\\''") + "'";

@@ -150,6 +150,65 @@ PlasmaExtras.Representation {
                 }
             }
 
+            // Limit resets (vouchers) Claude granted, used with /limit-reset in Claude Code.
+            Repeater {
+                model: root.hasData && root.usage.limit_resets ? root.usage.limit_resets : []
+
+                RowLayout {
+                    id: resetItem
+                    required property var modelData
+                    readonly property real secondsLeft: Format.secondsUntil(modelData.ends_at, root.now)
+
+                    visible: !(secondsLeft <= 0)
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Kirigami.Icon {
+                        Layout.alignment: Qt.AlignTop
+                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                        implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                        source: "chronometer-reset"
+                        color: Kirigami.Theme.positiveTextColor
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        RowLayout {
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                text: resetItem.modelData.label || root.resetKindName(resetItem.modelData.type)
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+                            PlasmaComponents.Label {
+                                text: i18n("%1 of %2 left", resetItem.modelData.left, resetItem.modelData.total)
+                                font.features: { "tnum": 1 }
+                                color: Kirigami.Theme.positiveTextColor
+                            }
+                        }
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            font: Kirigami.Theme.smallFont
+                            opacity: 0.7
+                            text: {
+                                const parts = [];
+                                if (resetItem.modelData.paused)
+                                    parts.push(i18n("Paused"));
+                                if (resetItem.secondsLeft > 0) {
+                                    const at = Qt.locale().toString(new Date(resetItem.modelData.ends_at),
+                                                                    resetItem.secondsLeft < 86400 ? "HH:mm" : "d MMM HH:mm");
+                                    parts.push(i18n("Use by %1 (%2)", at, Format.duration(resetItem.secondsLeft)));
+                                }
+                                parts.push(i18n("run /limit-reset in Claude Code"));
+                                return parts.join(" · ");
+                            }
+                        }
+                    }
+                }
+            }
+
             Kirigami.Separator { Layout.fillWidth: true }
 
             SectionLabel { text: i18n("Tokens · Claude Code on this computer") }
